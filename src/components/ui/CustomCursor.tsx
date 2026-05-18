@@ -32,39 +32,37 @@ export default function CustomCursor() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const isTouch = "ontouchstart" in window || navigator.maxTouchPoints > 0;
-    if (isTouch) return;
+    // Sólo desactivar en dispositivos puramente táctiles (móviles/tablets).
+    // Muchos laptops tienen pantalla táctil pero también mouse — ahí SÍ
+    // queremos el cursor custom. Usamos matchMedia que coincide con el
+    // mismo CSS que oculta el cursor nativo.
+    const coarseOnly = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+    if (coarseOnly) return;
 
     const palette = BRAND_COLORS.map(hexToRgb);
 
-    let mouseX = -100;
-    let mouseY = -100;
-    let dotX = -100;
-    let dotY = -100;
-    // Cola de posiciones para la estela (más reciente al inicio)
-    const trail = Array.from({ length: TRAIL_COUNT }, () => ({ x: -100, y: -100 }));
+    // Empezar en el centro de la pantalla para que el cursor siempre
+    // sea visible — incluso si el usuario aún no ha movido el mouse.
+    let mouseX = window.innerWidth / 2;
+    let mouseY = window.innerHeight / 2;
+    let dotX = mouseX;
+    let dotY = mouseY;
+    const trail = Array.from({ length: TRAIL_COUNT }, () => ({ x: mouseX, y: mouseY }));
 
     let raf = 0;
     let last = performance.now();
     let colorPhase = 0;
     let hovering = false;
-    let visible = false;
     const cycleDuration = 2800; // ms entre colores
+
+    // Hacer visible inmediatamente
+    if (rootRef.current) {
+      rootRef.current.style.opacity = "1";
+    }
 
     const handleMove = (e: MouseEvent) => {
       mouseX = e.clientX;
       mouseY = e.clientY;
-      if (!visible && rootRef.current) {
-        rootRef.current.style.opacity = "1";
-        visible = true;
-        // Inicializar la cola en la posición actual para no ver un salto
-        dotX = mouseX;
-        dotY = mouseY;
-        for (const p of trail) {
-          p.x = mouseX;
-          p.y = mouseY;
-        }
-      }
     };
 
     const animate = (now: number) => {
